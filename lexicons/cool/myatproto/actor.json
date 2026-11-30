@@ -1,0 +1,173 @@
+{
+  "lexicon": 1,
+  "id": "cool.myatproto.actor",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "Stores a user's myatproto.cool flying level, individual Bluesky and ATProto scores, and unlocked achievements in their ATProto repository.",
+      "key": "literal:self",
+      "record": {
+        "type": "object",
+        "required": [
+          "level",
+          "overallScore",
+          "blueskyScore",
+          "atprotoScore",
+          "scores",
+          "achievements",
+          "updatedAt"
+        ],
+        "properties": {
+          "level": {
+            "type": "ref",
+            "ref": "#level"
+          },
+          "overallScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Overall 0–100 score mixed 50/50 from Bluesky and ATProto scores."
+          },
+          "blueskyScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Bluesky activity score from 0 to 100."
+          },
+          "atprotoScore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "ATProto activity score from 0 to 100."
+          },
+          "scores": {
+            "type": "ref",
+            "ref": "#scoreBreakdown",
+            "description": "Individual sub-factor scores for Bluesky and ATProto."
+          },
+          "achievements": {
+            "type": "array",
+            "maxLength": 50,
+            "items": {
+              "type": "ref",
+              "ref": "#achievement"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "datetime"
+          }
+        }
+      }
+    },
+    "level": {
+      "type": "object",
+      "required": ["tier", "id", "name", "minScore", "maxScore"],
+      "properties": {
+        "tier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 32,
+          "knownValues": [
+            "grasshopper",
+            "flying-fish",
+            "flying-squirrel",
+            "hummingbird",
+            "sparrow",
+            "stork",
+            "condor",
+            "whooper-swan",
+            "crane",
+            "space-goose"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "minScore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "maxScore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "factorScore": {
+      "type": "object",
+      "required": ["id", "label", "points", "maxPoints"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "maxPoints": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "scoreBreakdown": {
+      "type": "object",
+      "required": ["bluesky", "atproto"],
+      "properties": {
+        "bluesky": {
+          "type": "array",
+          "maxLength": 20,
+          "items": {
+            "type": "ref",
+            "ref": "#factorScore"
+          }
+        },
+        "atproto": {
+          "type": "array",
+          "maxLength": 20,
+          "items": {
+            "type": "ref",
+            "ref": "#factorScore"
+          }
+        }
+      }
+    },
+    "achievement": {
+      "type": "object",
+      "required": ["id", "name", "category", "unlockedAt"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "category": {
+          "type": "string",
+          "knownValues": ["bluesky", "atproto", "atmosphere"]
+        },
+        "unlockedAt": {
+          "type": "string",
+          "format": "datetime"
+        }
+      }
+    }
+  }
+}

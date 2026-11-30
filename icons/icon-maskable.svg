@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="54%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+    <radialGradient id="sun-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#fde047" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun-core" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="mtn-back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="mtn-front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="55%" stop-color="#4338ca"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#sky)"/>
+
+  <!-- Sun inside adaptive safe zone -->
+  <circle cx="364" cy="144" r="98" fill="url(#sun-glow)"/>
+  <g stroke="#fef08a" stroke-width="10" stroke-linecap="round" opacity="0.88">
+    <line x1="364" y1="72" x2="364" y2="88"/>
+    <line x1="418" y1="94" x2="406" y2="106"/>
+    <line x1="436" y1="144" x2="420" y2="144"/>
+    <line x1="310" y1="94" x2="322" y2="106"/>
+  </g>
+  <circle cx="364" cy="144" r="44" fill="url(#sun-core)"/>
+
+  <!-- Soft cloud -->
+  <path d="M62 254h80c13 0 24-10 24-22 0-11-8-20-19-22-4-13-17-23-33-23-17 0-31 12-34 28-2-1-4-1-7-1-12 0-21 9-21 20s9 20 10 20z" fill="#ffffff" opacity="0.82"/>
+
+  <!-- Layered snow-capped mountains -->
+  <path d="M222 512 L370 314 Q382 298 394 314 L544 512 Z" fill="url(#mtn-back)"/>
+  <path d="M342 352 L370 314 Q382 298 394 314 L422 354 Q404 366 390 354 Q376 368 362 354 Q351 364 342 352 Z" fill="#f8fafc" opacity="0.94"/>
+
+  <path d="M-24 512 L192 282 Q210 260 228 282 L448 512 Z" fill="url(#mtn-front)"/>
+  <path d="M146 338 L192 282 Q210 260 228 282 L276 340 Q254 360 234 340 Q214 364 194 340 Q172 358 146 338 Z" fill="#ffffff"/>
+
+  <!-- Cute soaring bird with clear sky gap above peak -->
+  <g transform="translate(220 176) scale(0.84) rotate(-10)">
+    <path d="M-4 -20 C-36 -78 -96 -70 -92 -32 C-88 -4 -48 10 -12 4 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M-50 14 L-96 42 L-76 16 L-100 10 L-52 -2 Z" fill="#0ea5e9" stroke="#0369a1" stroke-width="5.5" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="4" rx="62" ry="48" fill="#ffffff" stroke="#0369a1" stroke-width="6"/>
+    <path d="M-46 -22 C-18 -50 28 -46 50 -16 C30 -10 0 -9 -46 -22 Z" fill="#38bdf8"/>
+    <path d="M10 -42 Q20 -62 32 -44 Q44 -58 42 -35" fill="#38bdf8" stroke="#0369a1" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-12 8 C-52 -26 -108 -8 -94 24 C-80 52 -28 42 8 22 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="29" cy="-5" r="10.5" fill="#182744"/>
+    <circle cx="32.5" cy="-8.5" r="3.6" fill="#ffffff"/>
+    <ellipse cx="16" cy="12" rx="11" ry="6.5" fill="#fb7185" opacity="0.68"/>
+    <path d="M54 -8 L86 2 L54 14 Q50 3 54 -8 Z" fill="#fbbf24" stroke="#b45309" stroke-width="5.5" stroke-linejoin="round"/>
+  </g>
+
+  <path d="M118 104l6 16 16 6-16 6-6 16-6-16-16-6 16-6z" fill="#fef08a"/>
+</svg>

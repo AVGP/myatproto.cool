@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    {
+      try {
+        const saved = localStorage.getItem('myatproto:color-scheme');
+        if (saved === 'light' || saved === 'dark') {
+          const meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.content = saved;
+          document.documentElement.classList.add('theme-' + saved);
+        }
+      } catch {}
+    }
+  </script>
+  <title>myatproto.cool — Bluesky &amp; ATProto Activity Score</title>
+  <meta name="description" content="Friendly 0–100 Bluesky & ATProto activity gauge with achievements and cool.myatproto.actor PDS storage. A tribute to cred.blue.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0066cc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#10182d" media="(prefers-color-scheme: dark)">
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://public.api.bsky.app" crossorigin>
+  <link rel="preconnect" href="https://plc.directory" crossorigin>
+  <link rel="dns-prefetch" href="https://cdn.bsky.app">
+  <link rel="modulepreload" href="js/app.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/scoring.js">
+  <link rel="modulepreload" href="js/levels.js">
+  <link rel="modulepreload" href="js/pds-store.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/storage.js">
+  <link rel="modulepreload" href="js/format.js">
+  <link rel="modulepreload" href="js/atproto-apps.js">
+
+  <style>
+    @layer reset, tokens, base, layout, components, utilities;
+    @layer reset {
+      html { box-sizing: border-box; -webkit-text-size-adjust: 100%; }
+      *, *::before, *::after { box-sizing: inherit; }
+      body { margin: 0; }
+    }
+    @layer base {
+      :root {
+        color-scheme: light dark;
+        --canvas-light: #f1f7ff;
+        --canvas-dark: #10182d;
+        --ink-light: #182744;
+        --ink-dark: #eff5ff;
+        --canvas: var(--canvas-light);
+        --ink: var(--ink-light);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not(.theme-light) {
+          --canvas: var(--canvas-dark);
+          --ink: var(--ink-dark);
+        }
+      }
+      :root.theme-light { color-scheme: light; --canvas: var(--canvas-light); --ink: var(--ink-light); }
+      :root.theme-dark { color-scheme: dark; --canvas: var(--canvas-dark); --ink: var(--ink-dark); }
+      body {
+        min-block-size: 100dvh;
+        background-color: var(--canvas);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.5;
+      }
+    }
+  </style>
+
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="./" class="brand" id="brand-home">
+        <img class="brand-mascot" src="icons/icon.svg" alt="" width="40" height="40" decoding="async">
+        <span class="brand-name">myatproto.cool</span>
+      </a>
+
+      <nav class="header-actions" aria-label="App tools">
+        <button
+          type="button"
+          class="btn btn--ghost btn--sm"
+          commandfor="methodology-dialog"
+          command="show-modal"
+        >
+          How it works
+        </button>
+        <button
+          type="button"
+          id="install-pwa-btn"
+          class="btn btn--soft btn--sm"
+          hidden
+        >
+          Install
+        </button>
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          class="btn btn--icon"
+          aria-pressed="false"
+          aria-label="Switch color theme"
+        >
+          <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main" tabindex="-1">
+    <section class="lookup-hero">
+      <div class="hero-copy">
+        <h1>How high are you flying on Bluesky &amp; ATProto?</h1>
+        <p class="hero-lead">
+          Enter any handle or DID for a 0–100 score blending Bluesky and ATProto 50/50.
+        </p>
+      </div>
+
+      <div id="network-banner" class="status-pill" hidden role="status">
+        <span id="network-banner-icon" aria-hidden="true">📡</span>
+        <span id="network-banner-text"></span>
+      </div>
+
+      <search class="lookup-card">
+        <form id="lookup-form" action="." method="GET" novalidate>
+          <div class="field-group">
+            <label for="actor-input" class="field-label">Atmosphere handle or DID</label>
+            <p id="actor-hint" class="field-hint">
+              e.g. <code>dame.is</code>, <code>name.bsky.social</code>, or <code>did:plc:...</code>
+            </p>
+            <div class="input-row">
+              <input
+                id="actor-input"
+                name="actor"
+                type="text"
+                inputmode="url"
+                enterkeyhint="search"
+                autocomplete="username"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                required
+                pattern="\s*(?:https?:\/\/(?:www\.)?bsky\.app\/profile\/|at:\/\/|@)?(?:did:plc:[a-zA-Z2-7]{24}|did:web:[a-zA-Z0-9._:%\-]+\.[a-zA-Z0-9._:%\-]+|(?:[a-zA-Z0-9](?:[a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63})\/?\s*"
+                placeholder="dame.is or did:plc:..."
+                aria-describedby="actor-hint"
+                aria-errormessage="actor-error"
+              >
+              <button type="submit" id="lookup-btn" class="btn btn--primary">
+                Check score
+              </button>
+            </div>
+            <p id="actor-error" class="error-msg" role="alert">
+              <span aria-hidden="true">⚠️</span>
+              <span>Enter a valid handle (e.g. <code>name.bsky.social</code>) or DID (<code>did:plc:...</code>).</span>
+            </p>
+          </div>
+        </form>
+
+        <div class="chips-section">
+          <div class="chips-row" aria-label="Example accounts">
+            <span class="chips-label">Try:</span>
+            <button type="button" class="chip" data-actor="dame.is">@dame.is</button>
+            <button type="button" class="chip" data-actor="pfrazee.com">@pfrazee.com</button>
+            <button type="button" class="chip" data-actor="jay.bsky.team">@jay.bsky.team</button>
+            <button type="button" class="chip" data-actor="bsky.app">@bsky.app</button>
+          </div>
+
+          <div id="recent-section" class="chips-row chips-row--recent" hidden aria-label="Recent cached lookups">
+            <span class="chips-label">Recent:</span>
+            <div id="recent-chips" class="recent-chips-list"></div>
+          </div>
+        </div>
+      </search>
+    </section>
+
+    <!-- Progressive loading stage -->
+    <section id="loading-stage" class="stage-card loading-card" hidden aria-busy="true">
+      <div class="loading-inner">
+        <progress class="loading-spinner" aria-label="Calculating Atmosphere activity score"></progress>
+        <div class="loading-copy">
+          <h2 id="loading-title" class="loading-title">Checking the skies…</h2>
+          <p id="loading-status" class="loading-status">Connecting to Bluesky &amp; ATProto…</p>
+          <ol class="loading-steps" id="loading-steps">
+            <li data-step="1">Identity</li>
+            <li data-step="2">DID &amp; PDS</li>
+            <li data-step="3">Activity</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Error state -->
+    <section id="error-stage" class="stage-card error-card" hidden role="alert">
+      <div class="error-card-inner">
+        <span class="error-card-emoji" aria-hidden="true">🌧️</span>
+        <div>
+          <h2 class="error-card-title">Couldn’t fetch that score</h2>
+          <p id="error-stage-message" class="error-card-message"></p>
+          <div class="error-card-actions">
+            <button type="button" id="retry-btn" class="btn btn--primary btn--sm">Try again</button>
+            <button type="button" id="use-cached-btn" class="btn btn--soft btn--sm" hidden>View offline snapshot</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results stage -->
+    <section id="results-stage" class="results-stage" hidden>
+      <h2 id="results-heading" tabindex="-1" class="sr-only">Score report</h2>
+
+      <div id="result-notices" class="result-notices" hidden></div>
+
+      <!-- Hero Overall Score Card -->
+      <div class="hero-card-wrap">
+        <article class="hero-card">
+          <div class="profile-header">
+            <div class="profile-identity">
+              <div id="profile-avatar-slot" class="avatar-frame" aria-hidden="true"></div>
+              <div class="profile-meta">
+                <div class="profile-name-row">
+                  <h3 id="profile-display-name" class="profile-name"></h3>
+                  <span id="profile-verified-badge" class="pill pill--verified" hidden>✓</span>
+                </div>
+                <p id="profile-handle-row" class="profile-handle-row">
+                  <a id="profile-bsky-link" class="profile-handle" href="https://bsky.app" target="_blank" rel="noopener noreferrer"></a>
+                  <span aria-hidden="true">·</span>
+                  <span id="profile-age"></span>
+                </p>
+                <div id="profile-pills" class="profile-pills"></div>
+              </div>
+            </div>
+
+            <div class="profile-actions">
+              <button type="button" id="copy-link-btn" class="btn btn--soft btn--sm">Copy link</button>
+              <a id="share-bsky-link" class="btn btn--primary btn--sm" href="https://bsky.app/intent/compose" target="_blank" rel="noopener noreferrer">Share</a>
+              <button type="button" id="refresh-score-btn" class="btn btn--ghost btn--sm" aria-label="Refresh score">↻</button>
+            </div>
+          </div>
+
+          <div class="overall-showcase">
+            <!-- Hero Analog Gauge -->
+            <div class="analog-gauge analog-gauge--hero" id="overall-gauge">
+              <meter
+                id="overall-meter"
+                class="sr-only"
+                min="0"
+                max="100"
+                low="30"
+                high="70"
+                optimum="90"
+                value="0"
+                aria-label="Overall Atmosphere activity score out of 100"
+              ></meter>
+              <svg class="gauge-svg" viewBox="0 0 220 138" aria-hidden="true">
+                <defs>
+                  <linearGradient id="hero-gauge-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#84cc16"/>
+                    <stop offset="28%" stop-color="#38bdf8"/>
+                    <stop offset="56%" stop-color="#f59e0b"/>
+                    <stop offset="80%" stop-color="#a855f7"/>
+                    <stop offset="100%" stop-color="#10b981"/>
+                  </linearGradient>
+                </defs>
+                <path class="gauge-face" d="M 16 116 A 94 94 0 0 1 204 116 L 204 124 Q 204 132 196 132 L 24 132 Q 16 132 16 124 Z"/>
+                <path class="gauge-track" d="M 30 112 A 80 80 0 0 1 190 112"/>
+                <path class="gauge-arc gauge-arc--hero" stroke="url(#hero-gauge-grad)" d="M 30 112 A 80 80 0 0 1 190 112"/>
+                <g class="gauge-ticks">
+                  <line x1="22" y1="112" x2="33" y2="112"/>
+                  <line x1="53" y1="55" x2="61" y2="63"/>
+                  <line x1="110" y1="24" x2="110" y2="35"/>
+                  <line x1="167" y1="55" x2="159" y2="63"/>
+                  <line x1="198" y1="112" x2="187" y2="112"/>
+                </g>
+                <g class="gauge-labels">
+                  <text x="41" y="116" text-anchor="start">0</text>
+                  <text x="110" y="50" text-anchor="middle">50</text>
+                  <text x="179" y="116" text-anchor="end">100</text>
+                </g>
+                <g class="gauge-needle" id="overall-needle">
+                  <path class="gauge-needle-body" d="M 106 112 L 108.8 34 Q 110 29 111.2 34 L 114 112 Z"/>
+                  <line class="gauge-needle-shine" x1="110" y1="42" x2="110" y2="100"/>
+                </g>
+                <circle class="gauge-pivot-outer" cx="110" cy="112" r="10.5"/>
+                <circle class="gauge-pivot-inner" cx="110" cy="112" r="4.2"/>
+              </svg>
+              <div class="gauge-readout gauge-readout--hero" aria-hidden="true">
+                <span id="overall-score-number" class="gauge-number gauge-number--hero">0</span>
+                <span class="gauge-unit">/ 100</span>
+              </div>
+            </div>
+
+            <div class="overall-details">
+              <div class="level-identity-row">
+                <div id="level-mascot-slot" class="mascot-sticker" aria-hidden="true"></div>
+                <div class="level-copy">
+                  <div id="tier-badge" class="tier-badge">
+                    <span id="tier-emoji" aria-hidden="true">🪿</span>
+                    <span id="tier-name">Level 10 · Space Goose</span>
+                  </div>
+                  <p id="tier-tagline" class="tier-tagline"></p>
+                </div>
+              </div>
+
+              <!-- Clean Protocol Balance Bar -->
+              <div class="balance-block">
+                <div class="balance-header">
+                  <span id="mix-summary" class="balance-title">Bluesky 0 · ATProto 0 (50/50)</span>
+                  <span id="balance-label" class="balance-label">Balanced</span>
+                </div>
+                <div class="balance-bar" aria-hidden="true">
+                  <div id="balance-bar-bsky" class="balance-fill balance-fill--bsky"></div>
+                  <div id="balance-bar-atproto" class="balance-fill balance-fill--atproto"></div>
+                </div>
+              </div>
+
+              <!-- Compact Save to ATProto Bar -->
+              <div class="pds-save-strip" id="pds-save-strip">
+                <p id="stored-record-status" class="pds-save-title">
+                  Save your level &amp; badges to <code>cool.myatproto.actor</code>
+                </p>
+                <button
+                  type="button"
+                  id="open-save-dialog-btn"
+                  class="btn btn--candy btn--sm"
+                  commandfor="save-record-dialog"
+                  command="show-modal"
+                >
+                  Save to ATProto
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Dual Sub-Score Cards (Bluesky 0-100 + ATProto 0-100 with Analog Gauges) -->
+      <div class="subscores-grid">
+        <!-- Bluesky Activity Card -->
+        <article class="score-card score-card--bsky">
+          <div class="score-card-top">
+            <div>
+              <p class="score-card-kicker">50% of score</p>
+              <h3 class="score-card-title">Bluesky</h3>
+            </div>
+            <div class="analog-gauge analog-gauge--sub" id="bsky-gauge">
+              <meter
+                id="bsky-meter"
+                class="sr-only"
+                min="0"
+                max="100"
+                low="30"
+                high="70"
+                optimum="90"
+                value="0"
+                aria-label="Bluesky activity score out of 100"
+              ></meter>
+              <svg class="gauge-svg" viewBox="0 0 220 138" aria-hidden="true">
+                <defs>
+                  <linearGradient id="bsky-gauge-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#7dd3fc"/>
+                    <stop offset="55%" stop-color="#0ea5e9"/>
+                    <stop offset="100%" stop-color="#005fcc"/>
+                  </linearGradient>
+                </defs>
+                <path class="gauge-face" d="M 16 116 A 94 94 0 0 1 204 116 L 204 124 Q 204 132 196 132 L 24 132 Q 16 132 16 124 Z"/>
+                <path class="gauge-track" d="M 30 112 A 80 80 0 0 1 190 112"/>
+                <path class="gauge-arc" stroke="url(#bsky-gauge-grad)" d="M 30 112 A 80 80 0 0 1 190 112"/>
+                <g class="gauge-ticks">
+                  <line x1="22" y1="112" x2="33" y2="112"/>
+                  <line x1="53" y1="55" x2="61" y2="63"/>
+                  <line x1="110" y1="24" x2="110" y2="35"/>
+                  <line x1="167" y1="55" x2="159" y2="63"/>
+                  <line x1="198" y1="112" x2="187" y2="112"/>
+                </g>
+                <g class="gauge-labels">
+                  <text x="41" y="116" text-anchor="start">0</text>
+                  <text x="110" y="50" text-anchor="middle">50</text>
+                  <text x="179" y="116" text-anchor="end">100</text>
+                </g>
+                <g class="gauge-needle" id="bsky-needle">
+                  <path class="gauge-needle-body gauge-needle-body--bsky" d="M 106 112 L 108.8 36 Q 110 31 111.2 36 L 114 112 Z"/>
+                </g>
+                <circle class="gauge-pivot-outer" cx="110" cy="112" r="9.5"/>
+                <circle class="gauge-pivot-inner" cx="110" cy="112" r="3.8"/>
+              </svg>
+              <div class="gauge-readout" aria-hidden="true">
+                <span id="bsky-score-number" class="gauge-number">0</span>
+                <span class="gauge-unit">/ 100</span>
+              </div>
+            </div>
+          </div>
+
+          <dl id="bsky-quick-stats" class="quick-stats"></dl>
+
+          <ul id="bsky-factors" class="factor-list" role="list"></ul>
+        </article>
+
+        <!-- ATProto Activity Card -->
+        <article class="score-card score-card--atproto">
+          <div class="score-card-top">
+            <div>
+              <p class="score-card-kicker">50% of score</p>
+              <h3 class="score-card-title">ATProto</h3>
+            </div>
+            <div class="analog-gauge analog-gauge--sub" id="atproto-gauge">
+              <meter
+                id="atproto-meter"
+                class="sr-only"
+                min="0"
+                max="100"
+                low="30"
+                high="70"
+                optimum="90"
+                value="0"
+                aria-label="ATProto activity score out of 100"
+              ></meter>
+              <svg class="gauge-svg" viewBox="0 0 220 138" aria-hidden="true">
+                <defs>
+                  <linearGradient id="atproto-gauge-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f0abfc"/>
+                    <stop offset="55%" stop-color="#a855f7"/>
+                    <stop offset="100%" stop-color="#6236d9"/>
+                  </linearGradient>
+                </defs>
+                <path class="gauge-face" d="M 16 116 A 94 94 0 0 1 204 116 L 204 124 Q 204 132 196 132 L 24 132 Q 16 132 16 124 Z"/>
+                <path class="gauge-track" d="M 30 112 A 80 80 0 0 1 190 112"/>
+                <path class="gauge-arc" stroke="url(#atproto-gauge-grad)" d="M 30 112 A 80 80 0 0 1 190 112"/>
+                <g class="gauge-ticks">
+                  <line x1="22" y1="112" x2="33" y2="112"/>
+                  <line x1="53" y1="55" x2="61" y2="63"/>
+                  <line x1="110" y1="24" x2="110" y2="35"/>
+                  <line x1="167" y1="55" x2="159" y2="63"/>
+                  <line x1="198" y1="112" x2="187" y2="112"/>
+                </g>
+                <g class="gauge-labels">
+                  <text x="41" y="116" text-anchor="start">0</text>
+                  <text x="110" y="50" text-anchor="middle">50</text>
+                  <text x="179" y="116" text-anchor="end">100</text>
+                </g>
+                <g class="gauge-needle" id="atproto-needle">
+                  <path class="gauge-needle-body gauge-needle-body--atproto" d="M 106 112 L 108.8 36 Q 110 31 111.2 36 L 114 112 Z"/>
+                </g>
+                <circle class="gauge-pivot-outer" cx="110" cy="112" r="9.5"/>
+                <circle class="gauge-pivot-inner" cx="110" cy="112" r="3.8"/>
+              </svg>
+              <div class="gauge-readout" aria-hidden="true">
+                <span id="atproto-score-number" class="gauge-number">0</span>
+                <span class="gauge-unit">/ 100</span>
+              </div>
+            </div>
+          </div>
+
+          <dl id="atproto-quick-stats" class="quick-stats"></dl>
+
+          <ul id="atproto-factors" class="factor-list" role="list"></ul>
+        </article>
+      </div>
+
+      <!-- Compact Achievements Card -->
+      <article class="stage-card achievements-card deferred-section" id="achievements-card">
+        <div class="section-head">
+          <h3>Achievements</h3>
+          <span id="achievements-count-pill" class="pill pill--sunny">0 / 15</span>
+        </div>
+        <ul id="achievements-unlocked" class="achievements-shelf" role="list"></ul>
+
+        <details class="disclosure" id="locked-achievements-details">
+          <summary>Locked achievements (<span id="locked-count-label">0</span>)</summary>
+          <div class="disclosure-body">
+            <ul id="achievements-locked" class="achievements-shelf achievements-shelf--locked" role="list"></ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Compact Atmosphere Apps Card -->
+      <article class="stage-card apps-card deferred-section">
+        <div class="section-head">
+          <h3>Atmosphere Apps</h3>
+          <span id="apps-count-pill" class="pill">0 apps</span>
+        </div>
+        <ul id="apps-shelf" class="apps-shelf" role="list"></ul>
+
+        <details class="disclosure" id="collections-details">
+          <summary>All repository collections (<span id="collections-count-label">0</span>)</summary>
+          <div class="disclosure-body">
+            <ul id="collections-list" class="collections-list" role="list"></ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Accessible Semantic Data Table Alternative for the Analog Gauges -->
+      <details class="disclosure disclosure--subtle deferred-section" id="accessible-table-details">
+        <summary>View score breakdown table</summary>
+        <div class="disclosure-body table-scroll">
+          <table class="score-table">
+            <caption>Complete Bluesky, ATProto, and 50/50 Overall score breakdown</caption>
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Factor</th>
+                <th scope="col">Measured Signal</th>
+                <th scope="col">Score</th>
+              </tr>
+            </thead>
+            <tbody id="score-table-body"></tbody>
+          </table>
+        </div>
+      </details>
+
+      <p id="report-meta" class="report-meta"></p>
+    </section>
+
+    <!-- Minimal welcome hints before first lookup -->
+    <section id="welcome-cards" class="welcome-grid">
+      <article class="welcome-card">
+        <span class="welcome-emoji" aria-hidden="true">🧭</span>
+        <h2>50/50 Activity Gauges</h2>
+        <p>Combines your Bluesky activity (0–100) and broader ATProto footprint (0–100) into one clear score.</p>
+      </article>
+      <article class="welcome-card">
+        <span class="welcome-emoji" aria-hidden="true">🪿</span>
+        <h2>Levels &amp; Achievements</h2>
+        <p>Climb from Grasshopper to Space Goose and collect badges from your public activity.</p>
+      </article>
+      <article class="welcome-card">
+        <span class="welcome-emoji" aria-hidden="true">🏅</span>
+        <h2>Store on ATProto</h2>
+        <p>Optionally save your level, scores, and achievements to <code>cool.myatproto.actor</code> on your PDS.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>A tribute to cred.blue</p>
+  </footer>
+
+  <!-- Native Modal Dialog: Save to cool.myatproto.actor on User's PDS -->
+  <dialog id="save-record-dialog" class="modal-dialog" closedby="any" aria-labelledby="save-dialog-title">
+    <div class="modal-header">
+      <h2 id="save-dialog-title">Save to <code>cool.myatproto.actor</code></h2>
+      <button
+        type="button"
+        class="btn btn--icon"
+        commandfor="save-record-dialog"
+        command="close"
+        aria-label="Close save dialog"
+      >
+        <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div id="save-preview-banner" class="save-preview-banner">
+        <div id="save-preview-mascot" class="save-preview-mascot" aria-hidden="true"></div>
+        <div>
+          <p id="save-preview-level" class="save-preview-level"></p>
+          <p id="save-preview-meta" class="save-preview-meta"></p>
+        </div>
+      </div>
+
+      <p id="save-dialog-error" class="save-alert save-alert--error" hidden role="alert"></p>
+      <p id="save-dialog-success" class="save-alert save-alert--success" hidden role="status"></p>
+
+      <section class="auth-panel">
+        <h3>Option 1: ATProto OAuth</h3>
+        <p id="oauth-hint" class="auth-hint">
+          Redirects safely to your Personal Data Server using DPoP + PKCE.
+        </p>
+        <div class="auth-actions">
+          <button type="button" id="oauth-save-btn" class="btn btn--primary btn--sm">
+            Sign in &amp; save with OAuth
+          </button>
+          <a id="oauth-loopback-link" class="btn btn--soft btn--sm" href="http://127.0.0.1:4197/" hidden>
+            Open on 127.0.0.1 for OAuth
+          </a>
+        </div>
+      </section>
+
+      <section class="auth-panel">
+        <h3>Option 2: App Password</h3>
+        <p class="auth-hint">
+          Writes <code>cool.myatproto.actor/self</code> directly to your PDS and immediately revokes the temporary session.
+          <a href="https://bsky.app/settings/app-passwords" target="_blank" rel="noopener noreferrer">Create App Password</a>.
+        </p>
+
+        <form id="app-password-form" class="signin-form" novalidate>
+          <div class="field-group">
+            <label for="save-handle" class="field-label">Your handle or DID</label>
+            <input
+              id="save-handle"
+              name="username"
+              type="text"
+              inputmode="url"
+              autocomplete="username"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              enterkeyhint="next"
+              required
+            >
+          </div>
+
+          <div class="field-group">
+            <div class="password-label-row">
+              <label for="current-password" class="field-label">App Password</label>
+              <button
+                type="button"
+                id="toggle-password-btn"
+                class="link-btn link-btn--sm"
+                aria-pressed="false"
+                aria-label="Show app password"
+              >
+                Show password
+              </button>
+            </div>
+            <p id="app-pw-hint" class="field-hint">
+              Format: <code>xxxx-xxxx-xxxx-xxxx</code> (pasting works).
+            </p>
+            <input
+              id="current-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              enterkeyhint="done"
+              aria-describedby="app-pw-hint"
+              required
+            >
+          </div>
+
+          <button type="submit" id="app-password-submit-btn" class="btn btn--candy">
+            Save level &amp; badges to my PDS
+          </button>
+        </form>
+      </section>
+
+      <details class="disclosure">
+        <summary>Preview <code>cool.myatproto.actor</code> JSON</summary>
+        <div class="disclosure-body">
+          <div class="json-actions">
+            <button type="button" id="copy-record-json-btn" class="btn btn--soft btn--sm">Copy JSON</button>
+          </div>
+          <pre id="record-json-preview" class="code-preview" tabindex="0"><code id="record-json-code"></code></pre>
+        </div>
+      </details>
+    </div>
+
+    <form method="dialog" class="modal-footer">
+      <button type="submit" class="btn btn--ghost btn--sm">Close</button>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: Methodology -->
+  <dialog id="methodology-dialog" class="modal-dialog" closedby="any" aria-labelledby="methodology-title">
+    <div class="modal-header">
+      <h2 id="methodology-title">How myatproto.cool works</h2>
+      <button
+        type="button"
+        class="btn btn--icon"
+        commandfor="methodology-dialog"
+        command="close"
+        aria-label="Close methodology dialog"
+      >
+        <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <p>
+        Your overall score is a 50/50 mix of your Bluesky activity (0–100) and your broader ATProto activity (0–100), calculated 100% client-side from public data.
+      </p>
+
+      <p class="formula-callout">
+        <code>Overall = round((Bluesky + ATProto) / 2)</code>
+      </p>
+
+      <h3>Bluesky (100 pts)</h3>
+      <ul>
+        <li><strong>Posting Volume (20):</strong> Log-scaled total posts.</li>
+        <li><strong>Recent Cadence (25):</strong> Recent posts &amp; likes (active lurkers count too).</li>
+        <li><strong>Conversation &amp; Community (20):</strong> Healthy reply mix + social graph balance.</li>
+        <li><strong>Profile &amp; Creations (15):</strong> Complete profile + feeds, lists, starter packs, labelers.</li>
+        <li><strong>Alt-Text Accessibility (10):</strong> Alt-text rate on recent images.</li>
+        <li><strong>Longevity (10):</strong> Time on Bluesky.</li>
+      </ul>
+
+      <h3>ATProto (100 pts)</h3>
+      <ul>
+        <li><strong>Atmosphere App Diversity (32):</strong> Non-Bluesky apps in your PDS repo.</li>
+        <li><strong>Repository Lexicon Breadth (18):</strong> Unique collection types stored.</li>
+        <li><strong>Recent ATProto Activity (18):</strong> Sampled commits in non-Bluesky collections.</li>
+        <li><strong>Identity Ownership (16):</strong> Custom domain handle (+10), bidirectional verification (+4), DID keys (+2).</li>
+        <li><strong>PDS Sovereignty (10):</strong> Independent/self-hosted PDS (+10) vs federated Bluesky PDS (+4).</li>
+        <li><strong>DID History &amp; Stewardship (6):</strong> DID age + PLC updates or self-hosted <code>did:web</code>.</li>
+      </ul>
+
+      <h3>Levels</h3>
+      <ol class="modal-levels-list">
+        <li>0–10: 🦗 Grasshopper</li>
+        <li>10–20: 🐟 Flying Fish</li>
+        <li>20–30: 🐿️ Flying Squirrel</li>
+        <li>30–40: 🐦 Hummingbird</li>
+        <li>40–50: 🐤 Sparrow</li>
+        <li>50–60: 🪶 Stork</li>
+        <li>60–70: 🦅 Condor</li>
+        <li>70–80: 🦢 Whooper Swan</li>
+        <li>80–90: 🕊️ Crane</li>
+        <li>90–100: 🪿 Space Goose</li>
+      </ol>
+    </div>
+
+    <form method="dialog" class="modal-footer">
+      <button type="submit" class="btn btn--primary btn--sm">Got it!</button>
+    </form>
+  </dialog>
+
+  <div id="app-toast" class="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toast-message" class="toast-message"></span>
+    <button
+      type="button"
+      class="toast-close"
+      popovertarget="app-toast"
+      popovertargetaction="hide"
+      aria-label="Dismiss notification"
+    >
+      <span aria-hidden="true">✕</span>
+    </button>
+  </div>
+
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

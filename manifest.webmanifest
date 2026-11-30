@@ -1,0 +1,38 @@
+{
+  "name": "myatproto.cool — Bluesky & ATProto Activity Score",
+  "short_name": "myatproto.cool",
+  "description": "Fun, friendly 0–100 activity score blending your Bluesky and ATProto footprint 50/50. Built fast for slow 3G and offline use.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f2f7ff",
+  "theme_color": "#005fcc",
+  "categories": ["social", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
