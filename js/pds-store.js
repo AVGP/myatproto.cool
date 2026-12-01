@@ -11,7 +11,7 @@ import { LEXICON_COLLECTION, LEXICON_RKEY } from './levels.js';
 
 const OAUTH_DB = 'myatproto-oauth-v1';
 const OAUTH_STORE = 'pending';
-const OAUTH_SCOPE = 'atproto transition:generic';
+export const OAUTH_SCOPE = `atproto repo:${LEXICON_COLLECTION}`;
 
 // ============================================================================
 // Base64URL & Web Crypto Helpers (DPoP ES256 + PKCE S256)

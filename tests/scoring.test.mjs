@@ -10,6 +10,7 @@ import {
   validateActor,
 } from '../js/format.js';
 import { buildActorRecord, getLevelForScore, LEVELS, LEXICON_COLLECTION } from '../js/levels.js';
+import { OAUTH_SCOPE } from '../js/pds-store.js';
 import { computeCredScore } from '../js/scoring.js';
 
 const NOW = Date.parse('2026-11-30T12:00:00.000Z');
@@ -94,6 +95,8 @@ test('cool.myatproto.actor lexicon and client-metadata.json are valid JSON', () 
   );
   assert.equal(meta.dpop_bound_access_tokens, true);
   assert.equal(meta.token_endpoint_auth_method, 'none');
+  assert.equal(meta.scope, 'atproto repo:cool.myatproto.actor');
+  assert.equal(OAUTH_SCOPE, 'atproto repo:cool.myatproto.actor');
 });
 
 test('groupCollections recognizes cool.myatproto and separates Bluesky namespaces', () => {
