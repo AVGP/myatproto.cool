@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+    <radialGradient id="sun-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#fde047" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun-core" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="mtn-far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a5b4fc"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="mtn-mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#4338ca"/>
+    </linearGradient>
+    <linearGradient id="mtn-front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="55%" stop-color="#4338ca"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <filter id="soft-shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#1e1b4b" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="1200" height="630" fill="url(#sky)"/>
+
+  <!-- Warm glowing sun in upper right -->
+  <circle cx="1038" cy="142" r="150" fill="url(#sun-glow)"/>
+  <g stroke="#fef08a" stroke-width="11" stroke-linecap="round" opacity="0.88">
+    <line x1="1038" y1="36" x2="1038" y2="58"/>
+    <line x1="1114" y1="68" x2="1098" y2="84"/>
+    <line x1="1144" y1="142" x2="1122" y2="142"/>
+    <line x1="962" y1="68" x2="978" y2="84"/>
+    <line x1="1112" y1="216" x2="1096" y2="200"/>
+    <line x1="964" y1="216" x2="980" y2="200"/>
+  </g>
+  <circle cx="1038" cy="142" r="64" fill="url(#sun-core)"/>
+
+  <!-- Fluffy pastel clouds -->
+  <path d="M56 266h120c20 0 36-15 36-33 0-17-12-30-29-33-6-20-26-35-49-35-26 0-47 18-52 42-3-1-6-1-10-1-18 0-32 14-32 30s14 30 16 30z" fill="#ffffff" opacity="0.82"/>
+  <path d="M522 152h94c14 0 26-11 26-24 0-12-9-22-21-24-5-14-18-24-34-24-18 0-33 13-36 30-2-1-5-1-8-1-13 0-23 10-23 22s10 21 22 21z" fill="#ffffff" opacity="0.65"/>
+  <path d="M1018 352h116c17 0 30-13 30-28 0-14-10-25-24-28-5-17-20-28-40-28-21 0-38 15-42 34-3-1-5-1-8-1-15 0-26 11-26 25s11 26 22 26z" fill="#ffffff" opacity="0.72"/>
+
+  <!-- Far distant mountain range -->
+  <path d="M470 630 L692 376 Q712 354 732 376 L948 630 Z" fill="url(#mtn-far)" opacity="0.78"/>
+  <path d="M656 418 L692 376 Q712 354 732 376 L768 420 Q748 434 730 420 Q712 436 694 420 Q676 432 656 418 Z" fill="#f8fafc" opacity="0.86"/>
+
+  <!-- Right-side mountain peak -->
+  <path d="M770 630 L994 358 Q1014 334 1034 358 L1256 630 Z" fill="url(#mtn-mid)"/>
+  <path d="M952 410 L994 358 Q1014 334 1034 358 L1076 412 Q1052 430 1032 412 Q1012 434 992 412 Q972 426 952 410 Z" fill="#ffffff" opacity="0.94"/>
+
+  <!-- Main foreground snow-capped mountain peak (left-center) -->
+  <path d="M-36 630 L264 316 Q290 288 316 316 L628 630 Z" fill="url(#mtn-front)"/>
+  <path d="M196 388 L264 316 Q290 288 316 316 L386 390 Q356 416 330 390 Q302 420 274 390 Q242 414 196 388 Z" fill="#ffffff"/>
+  <path d="M290 302 Q303 303 316 316 L628 630 L482 630 L290 302 Z" fill="#ffffff" opacity="0.09"/>
+
+  <!-- Cute soaring blue-and-white chibi bird flying above the main peak -->
+  <g transform="translate(310 186) scale(1.22) rotate(-9)" filter="url(#soft-shadow)">
+    <path d="M-4 -20 C-36 -78 -96 -70 -92 -32 C-88 -4 -48 10 -12 4 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M-50 14 L-96 42 L-76 16 L-100 10 L-52 -2 Z" fill="#0ea5e9" stroke="#0369a1" stroke-width="5.5" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="4" rx="62" ry="48" fill="#ffffff" stroke="#0369a1" stroke-width="6"/>
+    <path d="M-46 -22 C-18 -50 28 -46 50 -16 C30 -10 0 -9 -46 -22 Z" fill="#38bdf8"/>
+    <path d="M10 -42 Q20 -62 32 -44 Q44 -58 42 -35" fill="#38bdf8" stroke="#0369a1" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-12 8 C-52 -26 -108 -8 -94 24 C-80 52 -28 42 8 22 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="29" cy="-5" r="10.5" fill="#182744"/>
+    <circle cx="32.5" cy="-8.5" r="3.6" fill="#ffffff"/>
+    <ellipse cx="16" cy="12" rx="11" ry="6.5" fill="#fb7185" opacity="0.68"/>
+    <path d="M54 -8 L86 2 L54 14 Q50 3 54 -8 Z" fill="#fbbf24" stroke="#b45309" stroke-width="5.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Crisp sparkles -->
+  <path d="M150 96l8 22 22 8-22 8-8 22-8-22-22-8 22-8z" fill="#fef08a"/>
+  <path d="M476 248l5 14 14 5-14 5-5 14-5-14-14-5 14-5z" fill="#fef08a" opacity="0.9"/>
+
+  <!-- Clean title card on right-center sky -->
+  <g transform="translate(504 222)">
+    <text
+      x="0"
+      y="46"
+      fill="#ffffff"
+      font-family="ui-rounded, 'Arial Rounded MT Bold', 'Hiragino Maru Gothic ProN', system-ui, -apple-system, sans-serif"
+      font-size="66"
+      font-weight="800"
+      letter-spacing="-1.2"
+      filter="url(#soft-shadow)"
+    >myatproto.cool</text>
+
+    <rect x="0" y="72" width="448" height="54" rx="27" fill="#fffefb" fill-opacity="0.95" filter="url(#soft-shadow)"/>
+    <text
+      x="224"
+      y="107"
+      text-anchor="middle"
+      fill="#182744"
+      font-family="ui-rounded, 'Arial Rounded MT Bold', system-ui, -apple-system, sans-serif"
+      font-size="25"
+      font-weight="800"
+    >Bluesky &amp; ATProto Activity Score</text>
+  </g>
+</svg>
