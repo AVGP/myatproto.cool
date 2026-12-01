@@ -267,7 +267,11 @@ function initSaveRecordDialog() {
         busy: false,
       });
       markReportAsStored(result.record, result.uri);
-      showToast(`Saved Level ${record.level.tier} (${record.level.name}) to ATProto!`);
+      const savedLabel =
+        record.level.id === 'galactic-goose'
+          ? record.level.name
+          : `Level ${record.level.tier} (${record.level.name})`;
+      showToast(`Saved ${savedLabel} to ATProto!`);
     } catch (err) {
       setSaveDialogFeedback({
         error: err?.message || 'Could not save record to your PDS.',
@@ -415,10 +419,11 @@ async function bootstrap() {
   const oauthResult = await completeOAuthCallbackIfPresent();
   if (oauthResult) {
     if (oauthResult.ok) {
-      showToast(
-        `Saved Level ${oauthResult.record.level.tier} (${oauthResult.record.level.name}) to cool.myatproto.actor!`,
-        5000,
-      );
+      const savedLabel =
+        oauthResult.record.level.id === 'galactic-goose'
+          ? oauthResult.record.level.name
+          : `Level ${oauthResult.record.level.tier} (${oauthResult.record.level.name})`;
+      showToast(`Saved ${savedLabel} to cool.myatproto.actor!`, 5000);
       await runLookup(oauthResult.handle || oauthResult.did, { pushHistory: false, forceLive: true });
       return;
     }

@@ -23,6 +23,22 @@ function create(tag, className, text) {
   return node;
 }
 
+function isSecretLevel(lvl) {
+  return Boolean(lvl?.secret || lvl?.id === 'galactic-goose');
+}
+
+function formatLevelBadge(lvl) {
+  return isSecretLevel(lvl) ? `Secret Rank · ${lvl.name}` : `Level ${lvl.tier} · ${lvl.name}`;
+}
+
+function formatLevelShort(lvl) {
+  return isSecretLevel(lvl) ? lvl.name : `Level ${lvl.tier} (${lvl.name})`;
+}
+
+function formatLevelPlain(lvl) {
+  return isSecretLevel(lvl) ? `Secret Rank ${lvl.name}` : `Level ${lvl.tier} ${lvl.name}`;
+}
+
 // ============================================================================
 // Progressive Enhancement Fallbacks (modern-web-guidance compliant)
 // ============================================================================
@@ -460,6 +476,7 @@ function renderAchievements(achievements) {
     for (const item of unlocked) {
       const li = create('li', 'achievement-sticker');
       li.dataset.category = item.category || 'atmosphere';
+      if (item.secret) li.dataset.secret = 'true';
       const emoji = create('span', '', item.emoji || '🏅');
       emoji.setAttribute('aria-hidden', 'true');
       li.append(emoji, document.createTextNode(item.name));
@@ -493,9 +510,12 @@ export function populateSaveDialog(report, oauthEnv) {
   const id = report.identityInfo;
 
   const mascotSlot = el('save-preview-mascot');
-  mascotSlot.replaceChildren(createMascotSvg(lvl.id, { size: 60 }));
+  const galactic = isSecretLevel(lvl);
+  mascotSlot.replaceChildren(createMascotSvg(lvl.id, { size: galactic ? 68 : 60 }));
 
-  el('save-preview-level').textContent = `Level ${lvl.tier}: ${lvl.name} (${report.overallScore}/100)`;
+  el('save-preview-level').textContent = galactic
+    ? `Secret Rank: ${lvl.name} (${report.overallScore}/100)`
+    : `Level ${lvl.tier}: ${lvl.name} (${report.overallScore}/100)`;
   el('save-preview-meta').textContent =
     `Bluesky ${report.blueskyScore} · ATProto ${report.atprotoScore} · ${record.achievements.length} achievements`;
 
@@ -652,21 +672,31 @@ export function renderScoreReport(report, { fromCache = false, saveData = false 
     }
 
     // Share intent
+    const galactic = isSecretLevel(lvl);
     const shareUrl = `${window.location.origin}${window.location.pathname}?actor=${encodeURIComponent(id.handle)}`;
     const unlockedCount = report.achievements?.unlocked?.length ?? 0;
     const totalAch = report.achievements?.total ?? 15;
-    const shareText = `I'm Level ${lvl.tier}: ${lvl.emoji} ${lvl.name} (${report.overallScore}/100) on myatproto.cool!\n\n🦋 Bluesky: ${report.blueskyScore}/100\n🪐 ATProto: ${report.atprotoScore}/100\n🏆 ${unlockedCount}/${totalAch} achievements\n\nCheck yours: ${shareUrl}`;
+    const shareHeadline = galactic
+      ? `I unlocked the secret rank: ${lvl.emoji} ${lvl.name} (${report.overallScore}/100)`
+      : `I'm Level ${lvl.tier}: ${lvl.emoji} ${lvl.name} (${report.overallScore}/100)`;
+    const shareText = `${shareHeadline} on myatproto.cool!\n\n🦋 Bluesky: ${report.blueskyScore}/100\n🪐 ATProto: ${report.atprotoScore}/100\n🏆 ${unlockedCount}/${totalAch} achievements\n\nCheck yours: ${shareUrl}`;
     el('share-bsky-link').href = `https://bsky.app/intent/compose?text=${encodeURIComponent(shareText)}`;
 
     // Mascot + Level Headline (no Band pill!)
-    el('level-mascot-slot').replaceChildren(createMascotSvg(lvl.id, { size: 78 }));
+    const heroCard = document.querySelector('.hero-card');
+    heroCard?.classList.toggle('is-galactic', galactic);
+
+    const mascotSlot = el('level-mascot-slot');
+    mascotSlot.classList.toggle('is-galactic', galactic);
+    mascotSlot.replaceChildren(createMascotSvg(lvl.id, { size: galactic ? 92 : 78 }));
     el('results-heading').textContent =
-      `Score report for @${id.handle}: ${report.overallScore} out of 100, Level ${lvl.tier} ${lvl.name}`;
+      `Score report for @${id.handle}: ${report.overallScore} out of 100, ${formatLevelPlain(lvl)}`;
 
     const tierBadge = el('tier-badge');
+    tierBadge.classList.toggle('is-galactic', galactic);
     tierBadge.style.setProperty('--badge-bg', lvl.badgeColor || '#047857');
     el('tier-emoji').textContent = lvl.emoji;
-    el('tier-name').textContent = `Level ${lvl.tier} · ${lvl.name}`;
+    el('tier-name').textContent = formatLevelBadge(lvl);
     el('tier-tagline').textContent = lvl.tagline;
 
     // Clean 50/50 Mix + Protocol Balance
@@ -678,12 +708,14 @@ export function renderScoreReport(report, { fromCache = false, saveData = false 
     const statusTitle = el('stored-record-status');
     const saveBtn = el('open-save-dialog-btn');
     if (report.storedRecord) {
-      const savedLvl = report.storedRecord.level?.name || lvl.name;
-      const savedTier = report.storedRecord.level?.tier || lvl.tier;
-      statusTitle.textContent = `🏅 Stored on PDS: Level ${savedTier} ${savedLvl} (${formatTimeAgo(report.storedRecord.updatedAt)})`;
+      const savedLvlObj = report.storedRecord.level || lvl;
+      const savedLabel = isSecretLevel(savedLvlObj)
+        ? savedLvlObj.name
+        : `Level ${savedLvlObj.tier || lvl.tier} ${savedLvlObj.name || lvl.name}`;
+      statusTitle.textContent = `🏅 Stored on PDS: ${savedLabel} (${formatTimeAgo(report.storedRecord.updatedAt)})`;
       saveBtn.textContent = 'Update on ATProto';
     } else {
-      statusTitle.textContent = `Save Level ${lvl.tier} (${lvl.name}) & ${unlockedCount} badges to cool.myatproto.actor`;
+      statusTitle.textContent = `Save ${formatLevelShort(lvl)} & ${unlockedCount} badges to cool.myatproto.actor`;
       saveBtn.textContent = 'Save to ATProto';
     }
 
@@ -770,7 +802,7 @@ export function renderScoreReport(report, { fromCache = false, saveData = false 
     addRow(
       'Overall',
       '50/50 Blend',
-      `Level ${lvl.tier}: ${lvl.name} · ${unlockedCount}/${totalAch} achievements`,
+      `${formatLevelBadge(lvl)} · ${unlockedCount}/${totalAch} achievements`,
       `${report.overallScore} / 100`,
       true,
     );
@@ -787,6 +819,6 @@ export function renderScoreReport(report, { fromCache = false, saveData = false 
 
   transitionView(updateDom, el('results-heading'));
   announce(
-    `Score ready for ${id.handle}: Overall ${report.overallScore} out of 100, Level ${lvl.tier} ${lvl.name}. Bluesky ${report.blueskyScore}, ATProto ${report.atprotoScore}.`,
+    `Score ready for ${id.handle}: Overall ${report.overallScore} out of 100, ${formatLevelPlain(lvl)}. Bluesky ${report.blueskyScore}, ATProto ${report.atprotoScore}.`,
   );
 }

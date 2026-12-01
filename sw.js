@@ -7,7 +7,7 @@
  * - Avatar thumbnails (cdn.bsky.app): StaleWhileRevalidate with strict entry cap (safe for opaque responses)
  */
 
-const CACHE_VERSION = 'v12';
+const CACHE_VERSION = 'v14';
 const SHELL_CACHE = `myatproto-shell-${CACHE_VERSION}`;
 const API_CACHE = `myatproto-api-${CACHE_VERSION}`;
 const IMG_CACHE = `myatproto-img-${CACHE_VERSION}`;

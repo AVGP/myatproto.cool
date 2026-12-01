@@ -110,22 +110,37 @@ export const LEVELS = [
     tier: 10,
     id: 'space-goose',
     name: 'Space Goose',
-    bandLabel: '90–100',
+    bandLabel: '90–99',
     minScore: 90,
-    maxScore: 100,
+    maxScore: 99,
     emoji: '🪿',
     badgeColor: '#047857',
     tagline: 'HONK! Orbiting the entire open Atmosphere in full astro-feather glory!',
   },
 ];
 
+export const SECRET_GALACTIC_LEVEL = {
+  tier: 11,
+  id: 'galactic-goose',
+  name: 'Galactic Goose',
+  bandLabel: '100',
+  minScore: 100,
+  maxScore: 100,
+  emoji: '✨',
+  badgeColor: '#6d28d9',
+  secret: true,
+  tagline: 'Pure starlight & sacred HONK — ascended beyond the Atmosphere into luminous cosmic harmony!',
+};
+
 /**
  * Returns the flying level for any 0–100 score.
- * Bands: 0–9 -> tier 1, 10–19 -> tier 2, ..., 80–89 -> tier 9, 90–100 -> tier 10.
+ * Bands: 0–9 -> tier 1, ..., 80–89 -> tier 9, 90–99 -> tier 10 (Space Goose),
+ * 100 -> secret tier 11 (Galactic Goose).
  * @param {number} score
  */
 export function getLevelForScore(score) {
   const clamped = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
+  if (clamped === 100) return SECRET_GALACTIC_LEVEL;
   const index = clamped >= 90 ? 9 : Math.floor(clamped / 10);
   return LEVELS[index];
 }
@@ -227,7 +242,7 @@ export const ACHIEVEMENT_CATALOG = [
     name: 'Space Goose Club',
     emoji: '🚀',
     category: 'atmosphere',
-    description: 'Reached Level 10: Space Goose (90–100)!',
+    description: 'Reached Level 10: Space Goose (90–99)!',
   },
   {
     id: 'record-keeper',
@@ -238,8 +253,18 @@ export const ACHIEVEMENT_CATALOG = [
   },
 ];
 
+const SECRET_ACHIEVEMENT_GALACTIC = {
+  id: 'galactic-ascension',
+  name: 'Galactic Goose',
+  emoji: '✨',
+  category: 'atmosphere',
+  secret: true,
+  description: 'Achieved a perfect 100/100 across Bluesky and ATProto.',
+};
+
 /**
- * Evaluates all 15 achievements for a computed score context.
+ * Evaluates all achievements for a computed score context.
+ * The secret 100/100 achievement is never included in `locked` or `total` unless achieved.
  * @param {object} ctx
  * @param {string} nowIso
  */
@@ -290,7 +315,17 @@ export function evaluateAchievements(ctx, nowIso) {
     }
   }
 
-  return { unlocked, locked, total: ACHIEVEMENT_CATALOG.length };
+  let total = ACHIEVEMENT_CATALOG.length;
+  if (ctx.overallScore === 100) {
+    unlocked.unshift({
+      ...SECRET_ACHIEVEMENT_GALACTIC,
+      unlocked: true,
+      unlockedAt: prevById.get(SECRET_ACHIEVEMENT_GALACTIC.id) || nowIso,
+    });
+    total += 1;
+  }
+
+  return { unlocked, locked, total };
 }
 
 /**
@@ -366,6 +401,7 @@ export function buildActorRecord(report, nowIso = new Date().toISOString()) {
 // ============================================================================
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+let mascotUid = 0;
 
 function svgEl(tag, attrs = {}) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -373,6 +409,188 @@ function svgEl(tag, attrs = {}) {
     node.setAttribute(k, String(v));
   }
   return node;
+}
+
+function addGradient(defs, tag, attrs, stops) {
+  const grad = svgEl(tag, attrs);
+  for (const stop of stops) {
+    grad.append(svgEl('stop', stop));
+  }
+  defs.append(grad);
+}
+
+/**
+ * Builds the ethereal, goddess-like Galactic Goose SVG mascot using unique
+ * per-instance `<defs>` IDs so rendering it in multiple slots never collides.
+ * @param {SVGSVGElement} svg
+ */
+function buildGalacticGooseSvg(svg) {
+  const uid = ++mascotUid;
+  const id = (name) => `gg-${uid}-${name}`;
+  const ref = (name) => `url(#${id(name)})`;
+
+  const defs = svgEl('defs');
+  addGradient(defs, 'radialGradient', { id: id('cosmos'), cx: '50%', cy: '42%', r: '58%' }, [
+    { offset: '0%', 'stop-color': '#3b1d7a' },
+    { offset: '52%', 'stop-color': '#1e1147' },
+    { offset: '100%', 'stop-color': '#0b0724' },
+  ]);
+  addGradient(defs, 'radialGradient', { id: id('nebula-a'), cx: '28%', cy: '34%', r: '50%' }, [
+    { offset: '0%', 'stop-color': '#f472b6', 'stop-opacity': '0.46' },
+    { offset: '100%', 'stop-color': '#f472b6', 'stop-opacity': '0' },
+  ]);
+  addGradient(defs, 'radialGradient', { id: id('nebula-b'), cx: '74%', cy: '64%', r: '50%' }, [
+    { offset: '0%', 'stop-color': '#38bdf8', 'stop-opacity': '0.44' },
+    { offset: '100%', 'stop-color': '#38bdf8', 'stop-opacity': '0' },
+  ]);
+  addGradient(defs, 'radialGradient', { id: id('aura'), cx: '50%', cy: '46%', r: '44%' }, [
+    { offset: '0%', 'stop-color': '#fef08a', 'stop-opacity': '0.58' },
+    { offset: '52%', 'stop-color': '#e9d5ff', 'stop-opacity': '0.24' },
+    { offset: '100%', 'stop-color': '#c4b5fd', 'stop-opacity': '0' },
+  ]);
+  addGradient(defs, 'linearGradient', { id: id('halo'), x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, [
+    { offset: '0%', 'stop-color': '#fef08a' },
+    { offset: '50%', 'stop-color': '#f9a8d4' },
+    { offset: '100%', 'stop-color': '#67e8f9' },
+  ]);
+  addGradient(defs, 'linearGradient', { id: id('wing-l'), x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, [
+    { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.96' },
+    { offset: '58%', 'stop-color': '#e0e7ff', 'stop-opacity': '0.72' },
+    { offset: '100%', 'stop-color': '#67e8f9', 'stop-opacity': '0.22' },
+  ]);
+  addGradient(defs, 'linearGradient', { id: id('wing-r'), x1: '100%', y1: '0%', x2: '0%', y2: '100%' }, [
+    { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': '0.96' },
+    { offset: '58%', 'stop-color': '#fae8ff', 'stop-opacity': '0.72' },
+    { offset: '100%', 'stop-color': '#67e8f9', 'stop-opacity': '0.22' },
+  ]);
+  addGradient(defs, 'linearGradient', { id: id('body'), x1: '50%', y1: '0%', x2: '50%', y2: '100%' }, [
+    { offset: '0%', 'stop-color': '#ffffff' },
+    { offset: '68%', 'stop-color': '#f5f3ff' },
+    { offset: '100%', 'stop-color': '#c4b5fd', 'stop-opacity': '0.28' },
+  ]);
+  addGradient(defs, 'linearGradient', { id: id('sash'), x1: '0%', y1: '50%', x2: '100%', y2: '50%' }, [
+    { offset: '0%', 'stop-color': '#67e8f9', 'stop-opacity': '0.1' },
+    { offset: '35%', 'stop-color': '#f9a8d4', 'stop-opacity': '0.72' },
+    { offset: '65%', 'stop-color': '#fef08a', 'stop-opacity': '0.8' },
+    { offset: '100%', 'stop-color': '#c4b5fd', 'stop-opacity': '0.1' },
+  ]);
+  addGradient(defs, 'linearGradient', { id: id('beak'), x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, [
+    { offset: '0%', 'stop-color': '#fde047' },
+    { offset: '100%', 'stop-color': '#f59e0b' },
+  ]);
+
+  const constellationDots = svgEl('g', { fill: '#fef08a', opacity: '0.9' });
+  constellationDots.append(
+    svgEl('circle', { cx: 38, cy: 24, r: 1.7 }),
+    svgEl('circle', { cx: 82, cy: 24, r: 1.7 }),
+    svgEl('circle', { cx: 31, cy: 42, r: 1.5 }),
+    svgEl('circle', { cx: 89, cy: 42, r: 1.5 }),
+    svgEl('circle', { cx: 48, cy: 17, r: 1.2 }),
+    svgEl('circle', { cx: 72, cy: 17, r: 1.2 }),
+  );
+
+  const cosmicSparkles = svgEl('g', { fill: '#fef08a' });
+  cosmicSparkles.append(
+    svgEl('path', {
+      d: 'M23 26 L24.5 29.8 L28.3 31.3 L24.5 32.8 L23 36.6 L21.5 32.8 L17.7 31.3 L21.5 29.8 Z',
+      opacity: '0.95',
+    }),
+    svgEl('path', {
+      d: 'M97 27 L98.3 30.2 L101.5 31.5 L98.3 32.8 L97 36 L95.7 32.8 L92.5 31.5 L95.7 30.2 Z',
+      opacity: '0.92',
+    }),
+    svgEl('circle', { cx: 32, cy: 95, r: 1.7, opacity: '0.85' }),
+    svgEl('circle', { cx: 88, cy: 94, r: 1.6, opacity: '0.85' }),
+    svgEl('circle', { cx: 48, cy: 104, r: 1.3, opacity: '0.7' }),
+    svgEl('circle', { cx: 72, cy: 103, r: 1.4, opacity: '0.75' }),
+  );
+
+  svg.append(
+    defs,
+    // Astral medallion & nebula glow
+    svgEl('circle', { cx: 60, cy: 60, r: 56, fill: ref('cosmos'), stroke: ref('halo'), 'stroke-width': 3.5 }),
+    svgEl('circle', { cx: 60, cy: 60, r: 54, fill: ref('nebula-a') }),
+    svgEl('circle', { cx: 60, cy: 60, r: 54, fill: ref('nebula-b') }),
+    svgEl('circle', { cx: 60, cy: 52, r: 46, fill: ref('aura') }),
+    // Gossamer celestial halo rings & constellation dots
+    svgEl('circle', { cx: 60, cy: 44, r: 24, fill: 'none', stroke: ref('halo'), 'stroke-width': 1.8, opacity: '0.9' }),
+    svgEl('circle', { cx: 60, cy: 44, r: 29, fill: 'none', stroke: '#fef08a', 'stroke-width': 0.9, opacity: '0.38' }),
+    constellationDots,
+    // Flowing translucent hagoromo celestial ribbon
+    svgEl('path', {
+      d: 'M12 80 Q34 52 60 66 Q86 80 108 52',
+      fill: 'none',
+      stroke: ref('sash'),
+      'stroke-width': 6,
+      'stroke-linecap': 'round',
+    }),
+    // Sweeping ethereal feathered wings & lower pinion plumes
+    svgEl('path', {
+      d: 'M51 67 C38 46 21 37 12 43 C9 46 13 53 20 55 C11 56 11 63 18 66 C15 70 20 75 29 75 C37 76 45 76 50 75 Z',
+      fill: ref('wing-l'),
+      stroke: '#ffffff',
+      'stroke-width': 1.2,
+      'stroke-opacity': '0.82',
+      'stroke-linejoin': 'round',
+    }),
+    svgEl('path', {
+      d: 'M69 67 C82 46 99 37 108 43 C111 46 107 53 100 55 C109 56 109 63 102 66 C105 70 100 75 91 75 C83 76 75 76 70 75 Z',
+      fill: ref('wing-r'),
+      stroke: '#ffffff',
+      'stroke-width': 1.2,
+      'stroke-opacity': '0.82',
+      'stroke-linejoin': 'round',
+    }),
+    svgEl('path', { d: 'M49 76 C35 74 22 80 23 88 C25 93 38 90 50 84 Z', fill: ref('wing-l'), opacity: '0.65' }),
+    svgEl('path', { d: 'M71 76 C85 74 98 80 97 88 C95 93 82 90 70 84 Z', fill: ref('wing-r'), opacity: '0.65' }),
+    // Pearlescent goose body dissolving gently into stardust
+    svgEl('path', {
+      d: 'M41 99 C40 78 47 68 60 68 C73 68 80 78 79 99 Q70 92 60 100 Q50 92 41 99 Z',
+      fill: ref('body'),
+    }),
+    // Slender neck & head
+    svgEl('path', { d: 'M52 74 Q52 55 54 47 L66 47 Q68 55 68 74 Z', fill: '#ffffff' }),
+    svgEl('circle', { cx: 60, cy: 44, r: 16, fill: '#ffffff' }),
+    // Golden crescent tiara & starlight diadem
+    svgEl('path', { d: 'M54.5 28 A6 6 0 1 0 65.5 28 A4.8 4.8 0 1 1 54.5 28 Z', fill: '#fde047' }),
+    svgEl('path', {
+      d: 'M60 11 L61.8 15.8 L66.6 17.6 L61.8 19.4 L60 24.2 L58.2 19.4 L53.4 17.6 L58.2 15.8 Z',
+      fill: '#ffffff',
+    }),
+    // Soft rose cheeks
+    svgEl('ellipse', { cx: 49, cy: 48.5, rx: 3.8, ry: 2.2, fill: '#f9a8d4', opacity: '0.68' }),
+    svgEl('ellipse', { cx: 71, cy: 48.5, rx: 3.8, ry: 2.2, fill: '#f9a8d4', opacity: '0.68' }),
+    // Starry indigo eyes with golden 4-point sparkles
+    svgEl('circle', { cx: 53.2, cy: 43.2, r: 3.4, fill: '#31105f' }),
+    svgEl('circle', { cx: 66.8, cy: 43.2, r: 3.4, fill: '#31105f' }),
+    svgEl('path', {
+      d: 'M53.2 40.6 L53.9 42.5 L55.8 43.2 L53.9 43.9 L53.2 45.8 L52.5 43.9 L50.6 43.2 L52.5 42.5 Z',
+      fill: '#fef08a',
+    }),
+    svgEl('path', {
+      d: 'M66.8 40.6 L67.5 42.5 L69.4 43.2 L67.5 43.9 L66.8 45.8 L66.1 43.9 L64.2 43.2 L66.1 42.5 Z',
+      fill: '#fef08a',
+    }),
+    // Golden beak & serene smile
+    svgEl('ellipse', { cx: 60, cy: 50.2, rx: 6.6, ry: 3.7, fill: ref('beak') }),
+    svgEl('path', {
+      d: 'M55.8 50.2 Q60 52.5 64.2 50.2',
+      fill: 'none',
+      stroke: '#b45309',
+      'stroke-width': 1,
+      'stroke-linecap': 'round',
+      opacity: '0.6',
+    }),
+    // Prismatic chest diamond gem
+    svgEl('path', {
+      d: 'M60 73.5 L63.4 79 L60 84.5 L56.6 79 Z',
+      fill: ref('halo'),
+      stroke: '#ffffff',
+      'stroke-width': 0.9,
+    }),
+    cosmicSparkles,
+  );
+  return svg;
 }
 
 /**
@@ -407,7 +625,7 @@ function addCuteFace(svg, { cx = 60, cy = 54, eyeGap = 11, mouthY = 60, beak = n
 }
 
 /**
- * Creates an adorable pastel chibi SVG mascot for each of the 10 flying levels.
+ * Creates an adorable pastel chibi SVG mascot for a flying level (and the secret 100/100 rank).
  * @param {string} levelId
  * @param {{ size?: number }} [options]
  * @returns {SVGSVGElement}
@@ -420,6 +638,10 @@ export function createMascotSvg(levelId, { size = 96 } = {}) {
     'aria-hidden': 'true',
     class: 'mascot-svg',
   });
+
+  if (levelId === 'galactic-goose') {
+    return buildGalacticGooseSvg(svg);
+  }
 
   // Soft pastel sticker circle backdrop per level
   const bgColors = {

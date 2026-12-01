@@ -324,6 +324,9 @@
     inline-size: 100%;
     margin-inline: auto;
     padding: 1.25rem 1rem 1.75rem;
+    display: grid;
+    justify-items: center;
+    gap: 0.7rem;
     color: var(--ink-muted);
     font-size: 0.85rem;
     text-align: center;
@@ -364,6 +367,24 @@
     flex-wrap: wrap;
     align-items: safe center;
     gap: 0.45rem;
+  }
+
+  .header-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 38px;
+    padding-inline: 0.45rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    transition: color 0.2s ease;
+  }
+
+  .header-link:hover {
+    color: var(--bsky);
   }
 
   /* Clean friendly buttons */
@@ -441,10 +462,21 @@
     border-color: var(--border);
   }
 
+  .btn--kofi {
+    background: var(--candy-soft);
+    color: var(--candy);
+    border-color: color-mix(in oklab, var(--candy) 28%, transparent);
+  }
+
   .btn--soft:hover:not(:disabled),
   .btn--ghost:hover:not(:disabled),
   .btn--icon:hover:not(:disabled) {
     border-color: var(--bsky);
+    translate: 0 -1px;
+  }
+
+  .btn--kofi:hover:not(:disabled) {
+    border-color: var(--candy);
     translate: 0 -1px;
   }
 
@@ -469,6 +501,7 @@
     .btn { min-block-size: 50px; }
     .btn--sm { min-block-size: 42px; }
     .btn--icon { min-block-size: 46px; inline-size: 46px; }
+    .header-link { min-block-size: 42px; }
   }
 
   /* Hero & Lookup Search Form */
@@ -813,6 +846,22 @@
     contain: layout style;
   }
 
+  .hero-card.is-galactic {
+    border-color: rgb(196 181 253 / 0.65);
+    box-shadow:
+      0 0 0 1.5px rgb(196 181 253 / 0.55),
+      0 10px 30px -10px rgb(139 92 246 / 0.35),
+      0 0 24px -6px rgb(244 114 182 / 0.28);
+  }
+
+  .hero-card.is-galactic .gauge-arc--hero {
+    stroke: url(#hero-gauge-galactic);
+  }
+
+  .hero-card.is-galactic .gauge-needle-body {
+    fill: #f472b6;
+  }
+
   .profile-header {
     display: flex;
     flex-wrap: wrap;
@@ -1051,6 +1100,12 @@
 
   .mascot-sticker:hover { scale: 1.08; }
 
+  .mascot-sticker.is-galactic {
+    filter:
+      drop-shadow(0 0 12px rgb(196 181 253 / 0.65))
+      drop-shadow(0 4px 10px rgb(49 16 95 / 0.35));
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .mascot-sticker { animation: mascot-bob 3.8s ease-in-out infinite; }
   }
@@ -1096,6 +1151,12 @@
 
   @supports (color: contrast-color(red)) {
     .tier-badge { color: contrast-color(var(--badge-bg)); }
+  }
+
+  .tier-badge.is-galactic {
+    background: linear-gradient(135deg, #31105f, #6d28d9 52%, #be185d);
+    color: #fef9c3;
+    box-shadow: 0 0 16px rgb(196 181 253 / 0.45);
   }
 
   .tier-tagline {
@@ -1279,6 +1340,12 @@
   .achievement-sticker[data-category="bluesky"] { background: var(--bsky-soft); border-color: color-mix(in oklab, var(--bsky) 22%, transparent); }
   .achievement-sticker[data-category="atproto"] { background: var(--atproto-soft); border-color: color-mix(in oklab, var(--atproto) 22%, transparent); }
   .achievement-sticker[data-category="atmosphere"] { background: var(--mint-soft); border-color: color-mix(in oklab, var(--mint) 22%, transparent); }
+  .achievement-sticker[data-secret="true"] {
+    background: linear-gradient(135deg, #31105f, #6d28d9 55%, #be185d);
+    border-color: rgb(196 181 253 / 0.7);
+    color: #fef9c3;
+    box-shadow: 0 0 12px rgb(196 181 253 / 0.35);
+  }
 
   .achievements-shelf--locked .achievement-sticker {
     background: var(--canvas);
@@ -1647,7 +1714,10 @@
   .app-badge,
   .achievement-sticker,
   .pds-save-strip,
-  .auth-panel {
+  .auth-panel,
+  .tier-badge.is-galactic,
+  .achievement-sticker[data-secret="true"],
+  .btn--kofi {
     border: 2px solid CanvasText;
     box-shadow: none;
   }

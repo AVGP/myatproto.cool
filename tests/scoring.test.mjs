@@ -9,7 +9,7 @@ import {
   safeHttpsUrl,
   validateActor,
 } from '../js/format.js';
-import { buildActorRecord, getLevelForScore, LEVELS, LEXICON_COLLECTION } from '../js/levels.js';
+import { buildActorRecord, createMascotSvg, getLevelForScore, LEVELS, LEXICON_COLLECTION } from '../js/levels.js';
 import { OAUTH_SCOPE } from '../js/pds-store.js';
 import { computeCredScore } from '../js/scoring.js';
 
@@ -58,8 +58,9 @@ test('getOptimizedAvatarSources rewrites Bluesky CDN avatars to tiny WebP/JPEG t
   );
 });
 
-test('all 10 flying levels map cleanly across 0–100 score bands', () => {
+test('all 10 flying levels map across 0–99 and 100 unlocks secret Galactic Goose', () => {
   assert.equal(LEVELS.length, 10);
+  assert.ok(LEVELS.every((l) => l.id !== 'galactic-goose' && !l.secret));
   const expected = [
     [0, 'Grasshopper'],
     [9, 'Grasshopper'],
@@ -74,12 +75,26 @@ test('all 10 flying levels map cleanly across 0–100 score bands', () => {
     [80, 'Crane'],
     [89, 'Crane'],
     [90, 'Space Goose'],
-    [100, 'Space Goose'],
+    [99, 'Space Goose'],
   ];
 
   for (const [score, name] of expected) {
-    assert.equal(getLevelForScore(score).name, name, `score ${score} should map to ${name}`);
+    const lvl = getLevelForScore(score);
+    assert.equal(lvl.name, name, `score ${score} should map to ${name}`);
+    assert.ok(!lvl.secret, `score ${score} should not be secret`);
   }
+
+  const spaceGoose = getLevelForScore(99);
+  assert.equal(spaceGoose.tier, 10);
+  assert.equal(spaceGoose.maxScore, 99);
+
+  const secret = getLevelForScore(100);
+  assert.equal(secret.id, 'galactic-goose');
+  assert.equal(secret.name, 'Galactic Goose');
+  assert.equal(secret.tier, 11);
+  assert.equal(secret.minScore, 100);
+  assert.equal(secret.maxScore, 100);
+  assert.equal(secret.secret, true);
 });
 
 test('cool.myatproto.actor lexicon and client-metadata.json are valid JSON', () => {
@@ -89,6 +104,8 @@ test('cool.myatproto.actor lexicon and client-metadata.json are valid JSON', () 
   assert.equal(lexicon.lexicon, 1);
   assert.equal(lexicon.id, 'cool.myatproto.actor');
   assert.equal(lexicon.defs.main.key, 'literal:self');
+  assert.equal(lexicon.defs.level.properties.tier.maximum, 11);
+  assert.ok(!lexicon.defs.level.properties.id.knownValues.includes('galactic-goose'));
 
   const meta = JSON.parse(
     fs.readFileSync(new URL('../client-metadata.json', import.meta.url), 'utf8'),
@@ -97,6 +114,12 @@ test('cool.myatproto.actor lexicon and client-metadata.json are valid JSON', () 
   assert.equal(meta.token_endpoint_auth_method, 'none');
   assert.equal(meta.scope, 'atproto repo:cool.myatproto.actor');
   assert.equal(OAUTH_SCOPE, 'atproto repo:cool.myatproto.actor');
+
+  // Public markup and docs must not spoil the secret rank
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /galactic\s+goose/i);
+  assert.doesNotMatch(readme, /galactic\s+goose/i);
 });
 
 test('groupCollections recognizes cool.myatproto and separates Bluesky namespaces', () => {
@@ -202,8 +225,11 @@ test('computeCredScore + buildActorRecord populate level, individual scores, and
   );
   assert.equal(powerUser.level.tier, 10);
   assert.equal(powerUser.level.name, 'Space Goose');
+  assert.equal(powerUser.achievements.total, 15);
   assert.ok(powerUser.achievements.unlocked.some((a) => a.id === 'space-goose-club'));
   assert.ok(powerUser.achievements.unlocked.some((a) => a.id === 'pds-captain'));
+  assert.ok(!powerUser.achievements.unlocked.some((a) => a.id === 'galactic-ascension'));
+  assert.ok(!powerUser.achievements.locked.some((a) => a.id === 'galactic-ascension'));
 
   // Build lexicon record & verify schema compliance + unlockedAt preservation
   const record = buildActorRecord(powerUser, new Date(NOW).toISOString());
@@ -220,6 +246,112 @@ test('computeCredScore + buildActorRecord populate level, individual scores, and
     record.achievements.find((a) => a.id === 'first-flight')?.unlockedAt,
     previousUnlocked,
   );
+});
+
+test('perfect 100/100 unlocks secret Galactic Goose rank and secret achievement', async () => {
+  const collections = [
+    'app.bsky.feed.post',
+    'app.bsky.feed.like',
+    'app.bsky.graph.follow',
+    'app.bsky.actor.profile',
+    'pub.leaflet.document',
+    'pub.leaflet.publication',
+    'pub.leaflet.comment',
+    'sh.tangled.repo',
+    'sh.tangled.star',
+    'sh.tangled.profile',
+    'social.grain.actor.profile',
+    'social.grain.gallery',
+    'social.grain.photo',
+    'place.stream.livestream',
+    'place.stream.chat.message',
+    'events.smokesignal.profile',
+    'events.smokesignal.calendar.event',
+    'events.smokesignal.calendar.rsvp',
+    'xyz.statusphere.status',
+    'net.anisota.beta.game.session',
+    'com.whtwnd.blog.entry',
+    'blue.flashes.feed.post',
+    'fm.teal.alpha.feed.play',
+    'fm.teal.alpha.actor.status',
+    'blue.linkat.board',
+    'site.standard.document',
+    'site.standard.publication',
+    'town.delve.feed.post',
+    'a.guestbook.for.my.pds',
+    'actor.rpg.stats',
+    'social.colibri.message',
+    'app.sidetrail.completion',
+    'cool.myatproto.actor',
+    'my.skylights.rel',
+    'blue.moji.collection.item',
+    'app.popsky.review',
+    'app.rocksky.scrobble',
+    'app.bsky.graph.list',
+    'app.bsky.feed.generator',
+    'app.bsky.graph.starterpack',
+  ];
+
+  const perfect = await computeCredScore(
+    {
+      did: 'did:web:goose.example',
+      handle: 'goose.example',
+      profile: {
+        displayName: 'Cosmic Goose',
+        avatar: 'https://cdn.bsky.app/img/avatar/plain/did:plc:abc/a@jpeg',
+        banner: 'https://cdn.bsky.app/img/banner/plain/did:plc:abc/b@jpeg',
+        description: 'Pure open-protocol starlight',
+        pinnedPost: { uri: 'at://did:web:goose.example/app.bsky.feed.post/1' },
+        verification: { verifiedStatus: 'valid' },
+        postsCount: 10_000,
+        followersCount: 5_000,
+        followsCount: 300,
+        associated: { lists: 6, feedgens: 6, starterPacks: 2, labeler: false },
+        createdAt: '2023-03-02T13:44:40.420Z',
+      },
+      didDoc: { verificationMethod: [{ id: '#atproto' }] },
+      plcAuditLog: null,
+      pdsEndpoint: 'https://pds.goose.example',
+      repoDescription: {
+        handleIsCorrect: true,
+        collections,
+      },
+      recentPosts: Array.from({ length: 20 }, (_, i) => ({
+        createdAt: new Date(NOW - i * 16 * 3_600_000).toISOString(),
+        reply: i % 2 === 0 ? { root: {}, parent: {} } : undefined,
+        embed: { images: [{ alt: 'Starlight across the open Atmosphere.' }] },
+      })),
+      recentLikes: Array.from({ length: 12 }, (_, i) => ({
+        createdAt: new Date(NOW - i * 10 * 3_600_000).toISOString(),
+      })),
+      nonBskySamples: [
+        {
+          collection: 'pub.leaflet.document',
+          records: Array.from({ length: 12 }, (_, i) => ({
+            value: { createdAt: new Date(NOW - i * 6 * 3_600_000).toISOString() },
+          })),
+        },
+      ],
+    },
+    NOW,
+  );
+
+  assert.equal(perfect.blueskyScore, 100);
+  assert.equal(perfect.atprotoScore, 100);
+  assert.equal(perfect.overallScore, 100);
+  assert.equal(perfect.level.id, 'galactic-goose');
+  assert.equal(perfect.level.name, 'Galactic Goose');
+  assert.equal(perfect.level.tier, 11);
+  assert.equal(perfect.level.secret, true);
+  assert.equal(perfect.achievements.total, 16);
+  assert.equal(perfect.achievements.unlocked[0].id, 'galactic-ascension');
+  assert.equal(perfect.achievements.unlocked[0].secret, true);
+
+  const record = buildActorRecord(perfect, new Date(NOW).toISOString());
+  assert.equal(record.level.id, 'galactic-goose');
+  assert.equal(record.level.tier, 11);
+  assert.equal(record.overallScore, 100);
+  assert.ok(record.achievements.some((a) => a.id === 'galactic-ascension'));
 });
 
 test('computeCredScore handles Bluesky-only user & quiet user fairly within 0-100', async () => {
@@ -288,6 +420,53 @@ test('computeCredScore handles Bluesky-only user & quiet user fairly within 0-10
     emptyAccount.overallScore,
     Math.round((emptyAccount.blueskyScore + emptyAccount.atprotoScore) / 2),
   );
+});
+
+test('createMascotSvg builds Galactic Goose with unique per-instance gradient IDs', () => {
+  const prevDocument = globalThis.document;
+  const makeNode = (tag) => ({
+    tag,
+    attrs: new Map(),
+    children: [],
+    setAttribute(k, v) {
+      this.attrs.set(k, v);
+    },
+    append(...nodes) {
+      this.children.push(...nodes);
+    },
+  });
+  globalThis.document = {
+    createElementNS: (_ns, tag) => makeNode(tag),
+  };
+
+  try {
+    const first = createMascotSvg('galactic-goose', { size: 92 });
+    const second = createMascotSvg('galactic-goose', { size: 68 });
+
+    const collect = (node, ids = new Set(), refs = new Set()) => {
+      const id = node.attrs.get('id');
+      if (id) ids.add(id);
+      for (const val of node.attrs.values()) {
+        const m = String(val).match(/^url\(#([^)]+)\)$/);
+        if (m) refs.add(m[1]);
+      }
+      for (const child of node.children) collect(child, ids, refs);
+      return { ids, refs };
+    };
+
+    const a = collect(first);
+    const b = collect(second);
+
+    assert.equal(first.attrs.get('width'), '92');
+    assert.equal(second.attrs.get('width'), '68');
+    assert.equal(a.ids.size, 10);
+    assert.equal(b.ids.size, 10);
+    for (const ref of a.refs) assert.ok(a.ids.has(ref), `first SVG missing def ${ref}`);
+    for (const ref of b.refs) assert.ok(b.ids.has(ref), `second SVG missing def ${ref}`);
+    for (const id of a.ids) assert.ok(!b.ids.has(id), `duplicate gradient id ${id}`);
+  } finally {
+    globalThis.document = prevDocument;
+  }
 });
 
 test('formatAccountAge formats durations cleanly', () => {
